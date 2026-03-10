@@ -1,33 +1,57 @@
 import Link from 'next/link';
 import { getPublicConfig } from '@/lib/api';
+import type { Metadata } from 'next';
+
+// P-11 FIX: SEO Metadata per halaman
+export const metadata: Metadata = {
+    title: 'Pengumuman — PSB Pro',
+    description: 'Pusat informasi resmi kelulusan dan berita terbaru seputar penerimaan siswa baru.',
+};
+
+interface PengumumanItem {
+    id: number;
+    title: string;
+    date: string;
+    content: string;
+    link: string;
+}
+
+// B-8 FIX: Fetch pengumuman dari API backend
+async function getPengumuman(): Promise<PengumumanItem[]> {
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+    if (!apiUrl) return [];
+    try {
+        const res = await fetch(`${apiUrl}?action=getPengumuman`, { next: { revalidate: 60 } });
+        const json = await res.json();
+        if (json.status === 200 && Array.isArray(json.data)) {
+            return json.data;
+        }
+        return [];
+    } catch {
+        return [];
+    }
+}
+
+// Fallback data jika sheet PENGUMUMAN belum dibuat
+const defaultPengumuman: PengumumanItem[] = [
+    {
+        id: 1,
+        title: 'Informasi Pendaftaran',
+        date: 'Terbaru',
+        content: 'Silakan pantau halaman ini untuk mendapatkan informasi terbaru seputar pengumuman hasil seleksi.',
+        link: '#'
+    },
+];
 
 export default async function Pengumuman() {
     const config = await getPublicConfig();
-    const schoolName = config?.namaSekolah || "Ma'had Darul Qur'an Wal Hadits OKU Timur";
+    const schoolName = config?.namaSekolah || 'Sekolah';
 
-    const pengumumanDatas = [
-        {
-            id: 1,
-            title: 'Hasil Seleksi Gelombang 1',
-            date: '10 Maret 2026',
-            content: `Alhamdulillah, ujian seleksi berbasis CBT untuk gelombang 1 telah selesai. Berikut adalah daftar santri yang dinyatakan DITERIMA di ${schoolName}.`,
-            link: '#'
-        },
-        {
-            id: 2,
-            title: 'Informasi Daftar Ulang & Persiapan Masuk Asrama',
-            date: '12 Maret 2026',
-            content: 'Bagi santri yang dinyatakan lulus, harap melakukan daftar ulang paling lambat 20 Maret 2026. Persiapkan perlengkapan asrama sesuai dengan panduan.',
-            link: '#'
-        },
-        {
-            id: 3,
-            title: 'Pembukaan Pendaftaran Gelombang 2',
-            date: '15 April 2026',
-            content: 'Mengingat kuota yang masih tersedia, panitia akan membuka pendaftaran santri baru Gelombang 2 mulai pertengahan April 2026.',
-            link: '#'
-        }
-    ];
+    // B-8 FIX: Ambil data dari API, fallback ke default jika kosong
+    let pengumumanDatas = await getPengumuman();
+    if (pengumumanDatas.length === 0) {
+        pengumumanDatas = defaultPengumuman;
+    }
 
     return (
         <div className="min-h-screen bg-slate-50 dark:bg-slate-950 py-12 px-4 sm:px-6 lg:px-8">
@@ -38,7 +62,7 @@ export default async function Pengumuman() {
                     </h1>
                     <div className="w-24 h-1.5 bg-emerald-500 mx-auto rounded-full mt-6"></div>
                     <p className="mt-4 text-lg text-slate-600 dark:text-slate-400">
-                        Pusat informasi resmi kelulusan dan berita terbaru seputar PSB.
+                        Pusat informasi resmi kelulusan dan berita terbaru seputar PSB {schoolName}.
                     </p>
                 </div>
 
@@ -54,18 +78,28 @@ export default async function Pengumuman() {
                             <p className="text-slate-600 dark:text-slate-400 mb-6 leading-relaxed">
                                 {item.content}
                             </p>
-                            <Link
-                                href={item.link}
-                                className="inline-flex items-center text-emerald-600 dark:text-emerald-400 font-semibold hover:text-emerald-500 transition-colors"
-                            >
-                                Baca Selengkapnya
-                                <svg className="ml-2 w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
-                                </svg>
-                            </Link>
+                            {item.link && item.link !== '#' && (
+                                <Link
+                                    href={item.link}
+                                    className="inline-flex items-center text-emerald-600 dark:text-emerald-400 font-semibold hover:text-emerald-500 transition-colors"
+                                >
+                                    Baca Selengkapnya
+                                    <svg className="ml-2 w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                                    </svg>
+                                </Link>
+                            )}
                         </div>
                     ))}
                 </div>
+
+                {pengumumanDatas === defaultPengumuman && (
+                    <div className="mt-8 text-center">
+                        <p className="text-sm text-slate-400 dark:text-slate-500">
+                            💡 Admin: Buat sheet &quot;PENGUMUMAN&quot; dengan kolom: judul, tanggal, isi, link — untuk menampilkan pengumuman di sini.
+                        </p>
+                    </div>
+                )}
             </div>
         </div>
     );

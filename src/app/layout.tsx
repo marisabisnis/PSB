@@ -4,14 +4,19 @@ import Link from 'next/link';
 import './globals.css';
 import { getPublicConfig } from '@/lib/api';
 import MobileMenu from '@/components/MobileMenu';
+import DarkModeToggle from '@/components/DarkModeToggle';
+import { cache } from 'react';
 
 const outfit = Outfit({ subsets: ['latin'], variable: '--font-outfit' });
 
+// RED-3 FIX: Cache config fetch so generateMetadata and RootLayout share same data
+const getCachedConfig = cache(() => getPublicConfig());
+
 export async function generateMetadata(): Promise<Metadata> {
-  const config = await getPublicConfig();
+  const config = await getCachedConfig();
   return {
-    title: `PSB - ${config?.namaSekolah || 'Pondok Pesantren'}`,
-    description: `Penerimaan Santri Baru ${config?.namaSekolah || ''}`,
+    title: `PSB - ${config?.namaSekolah || 'Sekolah'}`,
+    description: `Penerimaan Siswa Baru ${config?.namaSekolah || ''}`,
   };
 }
 
@@ -20,12 +25,12 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const config = await getPublicConfig();
-  const schoolName = config?.namaSekolah || "Ma'had Darul Qur'an Wal Hadits OKU Timur";
-  const welcomeText = config?.pesanSambutan || "Mencetak generasi rabbani yang berpegang teguh pada Al-Qur'an dan As-Sunnah sesuai pemahaman Salafus Shalih.";
+  const config = await getCachedConfig();
+  const schoolName = config?.namaSekolah || 'Sekolah';
+  const welcomeText = config?.pesanSambutan || 'Mencetak generasi berkualitas.';
 
   return (
-    <html lang="id">
+    <html lang="id" suppressHydrationWarning>
       <body className={`${outfit.variable} font-sans min-h-screen flex flex-col`}>
         {/* Navigation */}
         <header className="sticky top-0 z-50 glass border-b">
@@ -43,8 +48,12 @@ export default async function RootLayout({
                 <Link href="/pengumuman" className="text-slate-600 hover:text-emerald-600 dark:text-slate-300 dark:hover:text-emerald-400 font-medium transition-colors">Pengumuman</Link>
                 <Link href="/test" className="text-slate-600 hover:text-emerald-600 dark:text-slate-300 dark:hover:text-emerald-400 font-medium transition-colors">Test Online</Link>
               </nav>
-              <div className="md:hidden flex items-center">
-                <MobileMenu />
+              <div className="flex items-center gap-2">
+                <div className="hidden md:block"><DarkModeToggle /></div>
+                <div className="md:hidden flex items-center">
+                  <DarkModeToggle />
+                  <MobileMenu />
+                </div>
               </div>
             </div>
           </div>
